@@ -6,6 +6,8 @@ import Input from "../components/Input";
 import Output from "../components/Output";
 import Navbar from "../components/Navbar";
 import Card from "../components/Card";
+import CardWithSelect from "../components/CardWithSelct";
+import Select from "../components/Select";
 import Keyboard from "../components/Keyboard";
 
 import FondoIntertekClaro from "../assets/FondoIntertekClaro.jpg";
@@ -15,6 +17,7 @@ import { FaArrowRotateLeft, FaArrowRotateRight } from "react-icons/fa6";
 import { RiDeleteBin5Fill } from "react-icons/ri";
 
 type UnidadVelocidad = "mm/s" | "ciclos/min" | "segundos";
+type TipoPrueba = "General" | "Teteras" | "Tostadores" | "Pedales";
 
 type CampoVelocidad = "velocidadEntrada" | "velocidadSalida";
 type CampoInput = "ciclos" | CampoVelocidad | "esperaEntrada" | "esperaSalida";
@@ -134,6 +137,8 @@ function ConfigurarPrueba() {
   const [activeInput, setActiveInput] = useState<CampoInput | null>(null);
 
   const [unidad, setUnidad] = useState<UnidadVelocidad | null>(null);
+
+  const [tipoPrueba, setTipoPrueba] = useState<TipoPrueba | null>(null);
 
   const posicionesIguales =
     buttons.guardarPosicionInicial &&
@@ -264,6 +269,11 @@ function ConfigurarPrueba() {
     setUnidad(nuevaUnidad);
     validarInput("velocidadEntrada", inputs.velocidadEntrada, nuevaUnidad);
     validarInput("velocidadSalida", inputs.velocidadSalida, nuevaUnidad);
+  };
+
+  const handlePruebaChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const nuevaPrueba = e.target.value as TipoPrueba;
+    setTipoPrueba(nuevaPrueba);
   };
 
   /* ================================
@@ -563,7 +573,17 @@ function ConfigurarPrueba() {
             )}
           </Card>
 
-          <Card title="Parámetros de Prueba">
+          <CardWithSelect
+            title="Parámetros de Prueba"
+            select={
+              <Select value={tipoPrueba ?? ""} onChange={handlePruebaChange}>
+                <option value="">General</option>
+                <option value="mm/s">Teteras</option>
+                <option value="ciclos/min">Tostadores</option>
+                <option value="segundos">Pedales</option>
+              </Select>
+            }
+          >
             <div className="flex items-center gap-20">
               <div className="flex gap-6">
                 <Input
@@ -596,18 +616,14 @@ function ConfigurarPrueba() {
                   ref={velocidadSalidaRef}
                 />
 
-                <select
-                  value={unidad ?? ""}
-                  onChange={handleUnidadChange}
-                  className="select select-ghost w-30"
-                >
+                <Select value={unidad ?? ""} onChange={handleUnidadChange}>
                   <option value="" disabled>
                     Seleccionar Unidad
                   </option>
                   <option value="mm/s">mm/s</option>
                   <option value="ciclos/min">ciclos/min</option>
                   <option value="segundos">segundos</option>
-                </select>
+                </Select>
               </div>
             </div>
 
@@ -661,7 +677,7 @@ function ConfigurarPrueba() {
                 Iniciar Prueba
               </NavigateSendButton>
             </div>
-          </Card>
+          </CardWithSelect>
         </div>
 
         {/* TECLADO */}
