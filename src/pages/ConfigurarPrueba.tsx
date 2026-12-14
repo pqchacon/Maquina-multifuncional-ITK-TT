@@ -1,13 +1,13 @@
 import { useState, useRef, useEffect, useContext } from "react";
 import { temaOscuro, ThemeContext } from "../App";
-import NavigateSendButton from "../components/Buttons/NavigateSendButton";
 import ActionButton from "../components/Buttons/ActionButton";
-import Input from "../components/Input";
 import Output from "../components/Output";
 import Navbar from "../components/Navbar";
 import Card from "../components/Card";
 import CardWithSelect from "../components/CardWithSelct";
 import Select from "../components/Select";
+import General from "../components/Pruebas/General";
+import Pedales from "../components/Pruebas/Pedales";
 import Keyboard from "../components/Keyboard";
 
 import FondoIntertekClaro from "../assets/FondoIntertekClaro.jpg";
@@ -16,11 +16,7 @@ import FondoIntertekOscuro from "../assets/FondoIntertekOscuro.jpg";
 import { FaArrowRotateLeft, FaArrowRotateRight } from "react-icons/fa6";
 import { RiDeleteBin5Fill } from "react-icons/ri";
 
-type UnidadVelocidad = "mm/s" | "ciclos/min" | "segundos";
-type TipoPrueba = "General" | "Teteras" | "Tostadores" | "Pedales";
-
-type CampoVelocidad = "velocidadEntrada" | "velocidadSalida";
-type CampoInput = "ciclos" | CampoVelocidad | "esperaEntrada" | "esperaSalida";
+import type { CampoInput, TipoPrueba, UnidadVelocidad } from "../types/prueba";
 
 function ConfigurarPrueba() {
   const { theme } = useContext(ThemeContext);
@@ -32,11 +28,6 @@ function ConfigurarPrueba() {
   const [activeButton, setActiveButton] = useState<string | null>(null);
   const activePointerId = useRef<number | null>(null);
 
-  const ciclosRef = useRef<HTMLInputElement>(null);
-  const velocidadEntradaRef = useRef<HTMLInputElement>(null);
-  const velocidadSalidaRef = useRef<HTMLInputElement>(null);
-  const esperaEntradaRef = useRef<HTMLInputElement>(null);
-  const esperaSalidaRef = useRef<HTMLInputElement>(null);
   const keyboardRef = useRef<HTMLDivElement>(null);
 
   const rotateCommandMap: Record<string, string> = {
@@ -138,7 +129,7 @@ function ConfigurarPrueba() {
 
   const [unidad, setUnidad] = useState<UnidadVelocidad | null>(null);
 
-  const [tipoPrueba, setTipoPrueba] = useState<TipoPrueba | null>(null);
+  const [tipoPrueba, setTipoPrueba] = useState<TipoPrueba>("General");
 
   const posicionesIguales =
     buttons.guardarPosicionInicial &&
@@ -467,6 +458,14 @@ function ConfigurarPrueba() {
     !errorTiempoEntrada &&
     !errorTiempoSalida;
 
+  const errores: Record<CampoInput, string> = {
+    ciclos: inputErrors.ciclos,
+    velocidadEntrada: inputErrors.velocidadEntrada || errorTiempoEntrada,
+    velocidadSalida: inputErrors.velocidadSalida || errorTiempoSalida,
+    esperaEntrada: inputErrors.esperaEntrada || errorEsperaEntradaCiclos,
+    esperaSalida: inputErrors.esperaSalida || errorEsperaSalidaCiclos,
+  };
+
   const handleIniciarPrueba = () => {
     if (!isReady) return;
 
@@ -576,107 +575,37 @@ function ConfigurarPrueba() {
           <CardWithSelect
             title="Parámetros de Prueba"
             select={
-              <Select value={tipoPrueba ?? ""} onChange={handlePruebaChange}>
-                <option value="">General</option>
-                <option value="mm/s">Teteras</option>
-                <option value="ciclos/min">Tostadores</option>
-                <option value="segundos">Pedales</option>
+              <Select value={tipoPrueba} onChange={handlePruebaChange}>
+                <option value="General">General</option>
+                <option value="Teteras">Teteras</option>
+                <option value="Tostadores">Tostadores</option>
+                <option value="Pedales">Pedales</option>
               </Select>
             }
           >
-            <div className="flex items-center gap-20">
-              <div className="flex gap-6">
-                <Input
-                  name="velocidadEntrada"
-                  placeholder={
-                    unidad === "segundos"
-                      ? "Tiempo de entrada"
-                      : "Velocidad de entrada"
-                  }
-                  value={inputs.velocidadEntrada}
-                  decimals={1}
-                  onFocus={() => setActiveInput("velocidadEntrada")}
-                  readOnly
-                  error={inputErrors.velocidadEntrada || errorTiempoEntrada}
-                  ref={velocidadEntradaRef}
-                />
-
-                <Input
-                  name="velocidadSalida"
-                  placeholder={
-                    unidad === "segundos"
-                      ? "Tiempo de salida"
-                      : "Velocidad de salida"
-                  }
-                  value={inputs.velocidadSalida}
-                  decimals={1}
-                  onFocus={() => setActiveInput("velocidadSalida")}
-                  readOnly
-                  error={inputErrors.velocidadSalida || errorTiempoSalida}
-                  ref={velocidadSalidaRef}
-                />
-
-                <Select value={unidad ?? ""} onChange={handleUnidadChange}>
-                  <option value="" disabled>
-                    Seleccionar Unidad
-                  </option>
-                  <option value="mm/s">mm/s</option>
-                  <option value="ciclos/min">ciclos/min</option>
-                  <option value="segundos">segundos</option>
-                </Select>
-              </div>
-            </div>
-
-            {/* Tiempos de espera opcionales */}
-            <div className="flex items-center gap-20">
-              <div className="flex gap-6">
-                <Input
-                  name="esperaEntrada"
-                  placeholder="Espera entrada (s)"
-                  value={inputs.esperaEntrada}
-                  decimals={1}
-                  onFocus={() => setActiveInput("esperaEntrada")}
-                  readOnly
-                  error={inputErrors.esperaEntrada || errorEsperaEntradaCiclos}
-                  ref={esperaEntradaRef}
-                />
-
-                <Input
-                  name="esperaSalida"
-                  placeholder="Espera salida (s)"
-                  value={inputs.esperaSalida}
-                  decimals={1}
-                  onFocus={() => setActiveInput("esperaSalida")}
-                  readOnly
-                  error={inputErrors.esperaSalida || errorEsperaSalidaCiclos}
-                  ref={esperaSalidaRef}
-                />
-                <Input
-                  name="ciclos"
-                  placeholder="Número de Ciclos"
-                  value={inputs.ciclos}
-                  decimals={0}
-                  onFocus={() => setActiveInput("ciclos")}
-                  readOnly
-                  error={inputErrors.ciclos}
-                  ref={ciclosRef}
-                />
-              </div>
-            </div>
-
-            <div className="flex items-center">
-              <div className="flex gap-6"></div>
-
-              <NavigateSendButton
-                name="iniciarPrueba"
-                disable={!isReady}
-                ruta="/configurar-prueba/correr-prueba"
-                onClick={handleIniciarPrueba}
-                dato={inputs.ciclos}
-              >
-                Iniciar Prueba
-              </NavigateSendButton>
-            </div>
+            {/* Renderizado condicional según tipoPrueba */}
+            {tipoPrueba === "General" && (
+              <General
+                inputs={inputs}
+                errors={errores}
+                unidad={unidad}
+                isReady={isReady}
+                onFocusInput={setActiveInput}
+                onUnidadChange={handleUnidadChange}
+                onIniciarPrueba={handleIniciarPrueba}
+              />
+            )}
+            {tipoPrueba === "Pedales" && (
+              <Pedales
+                inputs={inputs}
+                errors={errores}
+                unidad={unidad}
+                isReady={isReady}
+                onFocusInput={setActiveInput}
+                onUnidadChange={handleUnidadChange}
+                onIniciarPrueba={handleIniciarPrueba}
+              />
+            )}
           </CardWithSelect>
         </div>
 

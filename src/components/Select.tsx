@@ -1,5 +1,4 @@
-type UnidadVelocidad = "mm/s" | "ciclos/min" | "segundos";
-type TipoPrueba = "General" | "Teteras" | "Tostadores" | "Pedales";
+import type { UnidadVelocidad, TipoPrueba } from "../types/prueba";
 
 type SelectProps = {
   value: UnidadVelocidad | TipoPrueba | "";
