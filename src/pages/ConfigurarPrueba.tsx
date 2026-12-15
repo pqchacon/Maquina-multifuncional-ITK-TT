@@ -8,6 +8,7 @@ import CardWithSelect from "../components/CardWithSelct";
 import Select from "../components/Select";
 import General from "../components/Pruebas/General";
 import Pedales from "../components/Pruebas/Pedales";
+import Teteras from "../components/Pruebas/Teteras";
 import Keyboard from "../components/Keyboard";
 
 import FondoIntertekClaro from "../assets/FondoIntertekClaro.jpg";
@@ -17,6 +18,14 @@ import { FaArrowRotateLeft, FaArrowRotateRight } from "react-icons/fa6";
 import { RiDeleteBin5Fill } from "react-icons/ri";
 
 import type { CampoInput, TipoPrueba, UnidadVelocidad } from "../types/prueba";
+
+const camposVacios = {
+  ciclos: "",
+  velocidadEntrada: "",
+  velocidadSalida: "",
+  esperaEntrada: "",
+  esperaSalida: "",
+};
 
 function ConfigurarPrueba() {
   const { theme } = useContext(ThemeContext);
@@ -109,27 +118,28 @@ function ConfigurarPrueba() {
     guardarPosicionFinal: false,
   });
 
-  const [inputs, setInputs] = useState({
-    ciclos: "",
-    velocidadEntrada: "",
-    velocidadSalida: "",
-    esperaEntrada: "",
-    esperaSalida: "",
-  });
+  const [inputs, setInputs] = useState({ ...camposVacios });
 
-  const [inputErrors, setInputErrors] = useState({
-    ciclos: "",
-    velocidadEntrada: "",
-    velocidadSalida: "",
-    esperaEntrada: "",
-    esperaSalida: "",
-  });
+  const [inputErrors, setInputErrors] = useState({ ...camposVacios });
 
   const [activeInput, setActiveInput] = useState<CampoInput | null>(null);
 
   const [unidad, setUnidad] = useState<UnidadVelocidad | null>(null);
 
   const [tipoPrueba, setTipoPrueba] = useState<TipoPrueba>("General");
+
+  // Teteras siempre trabaja en ciclos/min y Pedales en segundos;
+  // el resto usa la unidad elegida
+  const unidadEfectiva: UnidadVelocidad | null =
+    tipoPrueba === "Teteras"
+      ? "ciclos/min"
+      : tipoPrueba === "Pedales"
+        ? "segundos"
+        : unidad;
+
+  // Teteras tiene una sola velocidad: sirve de entrada y de salida
+  const velocidadSalidaEfectiva =
+    tipoPrueba === "Teteras" ? inputs.velocidadEntrada : inputs.velocidadSalida;
 
   const posicionesIguales =
     buttons.guardarPosicionInicial &&
@@ -183,7 +193,7 @@ function ConfigurarPrueba() {
   const validarInput = (
     name: CampoInput,
     value: string,
-    unidadActual: UnidadVelocidad | null = unidad,
+    unidadActual: UnidadVelocidad | null = unidadEfectiva,
   ) => {
     if (value === "") {
       setInputErrors((prev) => ({ ...prev, [name]: "" }));
@@ -265,6 +275,13 @@ function ConfigurarPrueba() {
   const handlePruebaChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const nuevaPrueba = e.target.value as TipoPrueba;
     setTipoPrueba(nuevaPrueba);
+
+    // Cada prueba usa sus propios campos y unidades: se limpian para no
+    // arrastrar valores (o errores) de la prueba anterior
+    setInputs({ ...camposVacios });
+    setInputErrors({ ...camposVacios });
+    setUnidad(null);
+    setActiveInput(null);
   };
 
   /* ================================
@@ -389,7 +406,8 @@ function ConfigurarPrueba() {
   const RPM_SALIDA_MAX = RPM_MOTOR_MAX / REDUCCION; // 50 rpm de salida
 
   const errorEsperaEnCiclos = (espera: string, velocidad: string) => {
-    if (unidad !== "ciclos/min" || espera === "" || velocidad === "") return "";
+    if (unidadEfectiva !== "ciclos/min" || espera === "" || velocidad === "")
+      return "";
 
     const w = Number(espera);
     const v = Number(velocidad);
@@ -418,11 +436,11 @@ function ConfigurarPrueba() {
   );
   const errorEsperaSalidaCiclos = errorEsperaEnCiclos(
     inputs.esperaSalida,
-    inputs.velocidadSalida,
+    velocidadSalidaEfectiva,
   );
 
   const errorTiempoMinimo = (tiempo: string) => {
-    if (unidad !== "segundos" || tiempo === "") return "";
+    if (unidadEfectiva !== "segundos" || tiempo === "") return "";
 
     const t = Number(tiempo);
     if (!Number.isFinite(t) || t <= 0) return "";
@@ -438,15 +456,15 @@ function ConfigurarPrueba() {
   };
 
   const errorTiempoEntrada = errorTiempoMinimo(inputs.velocidadEntrada);
-  const errorTiempoSalida = errorTiempoMinimo(inputs.velocidadSalida);
+  const errorTiempoSalida = errorTiempoMinimo(velocidadSalidaEfectiva);
 
   const isReady =
     buttons.guardarPosicionInicial &&
     buttons.guardarPosicionFinal &&
     inputs.ciclos !== "" &&
     inputs.velocidadEntrada !== "" &&
-    inputs.velocidadSalida !== "" &&
-    unidad !== null &&
+    velocidadSalidaEfectiva !== "" &&
+    unidadEfectiva !== null &&
     !posicionesIguales &&
     !inputErrors.ciclos &&
     !inputErrors.velocidadEntrada &&
@@ -473,8 +491,8 @@ function ConfigurarPrueba() {
       motor: 3,
       accion: "startTest",
       velocidadEntrada: Number(inputs.velocidadEntrada),
-      velocidadSalida: Number(inputs.velocidadSalida),
-      unidad: unidad,
+      velocidadSalida: Number(velocidadSalidaEfectiva),
+      unidad: unidadEfectiva,
       ciclos: Number(inputs.ciclos),
       esperaEntrada:
         inputs.esperaEntrada !== "" ? Number(inputs.esperaEntrada) : 0,
@@ -595,14 +613,21 @@ function ConfigurarPrueba() {
                 onIniciarPrueba={handleIniciarPrueba}
               />
             )}
+            {tipoPrueba === "Teteras" && (
+              <Teteras
+                inputs={inputs}
+                errors={errores}
+                isReady={isReady}
+                onFocusInput={setActiveInput}
+                onIniciarPrueba={handleIniciarPrueba}
+              />
+            )}
             {tipoPrueba === "Pedales" && (
               <Pedales
                 inputs={inputs}
                 errors={errores}
-                unidad={unidad}
                 isReady={isReady}
                 onFocusInput={setActiveInput}
-                onUnidadChange={handleUnidadChange}
                 onIniciarPrueba={handleIniciarPrueba}
               />
             )}

@@ -1,27 +1,23 @@
 import Input from "../Input";
-import Select from "../Select";
 import NavigateSendButton from "../Buttons/NavigateSendButton";
-import type { CampoInput, UnidadVelocidad } from "../../types/prueba";
+import type { CampoInput } from "../../types/prueba";
 
 type Props = {
   inputs: Record<CampoInput, string>;
   errors: Record<CampoInput, string>;
-  unidad: UnidadVelocidad | null;
   isReady: boolean;
   onFocusInput: (campo: CampoInput) => void;
-  onUnidadChange: (e: React.ChangeEvent<HTMLSelectElement>) => void;
   onIniciarPrueba: () => void;
 };
 
-// Contenido del card "Parámetros de Prueba" para la prueba General
-// (todos los inputs disponibles).
-function General({
+// Prueba de pedales: igual que General pero sin selector de unidad.
+// Los campos de entrada y salida son siempre el tiempo (en segundos) que
+// debe durar cada movimiento.
+function Pedales({
   inputs,
   errors,
-  unidad,
   isReady,
   onFocusInput,
-  onUnidadChange,
   onIniciarPrueba,
 }: Props) {
   return (
@@ -30,11 +26,7 @@ function General({
         <div className="flex gap-6">
           <Input
             name="velocidadEntrada"
-            placeholder={
-              unidad === "segundos"
-                ? "Tiempo de entrada"
-                : "Velocidad de entrada"
-            }
+            placeholder="Tiempo de entrada (s)"
             value={inputs.velocidadEntrada}
             decimals={1}
             onFocus={() => onFocusInput("velocidadEntrada")}
@@ -44,24 +36,13 @@ function General({
 
           <Input
             name="velocidadSalida"
-            placeholder={
-              unidad === "segundos" ? "Tiempo de salida" : "Velocidad de salida"
-            }
+            placeholder="Tiempo de salida (s)"
             value={inputs.velocidadSalida}
             decimals={1}
             onFocus={() => onFocusInput("velocidadSalida")}
             readOnly
             error={errors.velocidadSalida}
           />
-
-          <Select value={unidad ?? ""} onChange={onUnidadChange}>
-            <option value="" disabled>
-              Seleccionar Unidad
-            </option>
-            <option value="mm/s">mm/s</option>
-            <option value="ciclos/min">ciclos/min</option>
-            <option value="segundos">segundos</option>
-          </Select>
         </div>
       </div>
 
@@ -101,8 +82,6 @@ function General({
       </div>
 
       <div className="flex items-center">
-        <div className="flex gap-6"></div>
-
         <NavigateSendButton
           name="iniciarPrueba"
           disable={!isReady}
@@ -117,4 +96,4 @@ function General({
   );
 }
 
-export default General;
+export default Pedales;
